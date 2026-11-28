@@ -37,12 +37,24 @@ button,input,textarea,select{font:inherit}
 .btn-accent:hover{background:#e1b95e}
 .btn-ghost{border-color:rgba(255,255,255,.45);color:#fff;background:rgba(255,255,255,.05)}
 .btn-block{width:100%}
-.hero{position:relative;background:
-  radial-gradient(circle at 76% 30%,rgba(214,169,74,.18),transparent 28%),
-  linear-gradient(135deg,#141510 0%,#22231e 50%,#10110e 100%);
-  color:#fff;overflow:hidden}
+.hero{
+  position:relative;
+  background:
+    linear-gradient(90deg,rgba(12,13,10,.88) 0%,rgba(12,13,10,.72) 45%,rgba(12,13,10,.36) 100%),
+    url("images/hero.jpg") center 54%/cover no-repeat;
+  color:#fff;
+  overflow:hidden
+}
 .hero:after{content:"";position:absolute;right:-10%;bottom:-38%;width:55%;aspect-ratio:1;border:1px solid rgba(255,255,255,.08);border-radius:50%}
-.hero-overlay{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to right,#000,transparent 85%)}
+.hero-overlay{
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.22)),
+    linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);
+  background-size:auto,44px 44px,44px 44px
+}
 .hero-grid{position:relative;z-index:2;min-height:660px;display:grid;grid-template-columns:1.45fr .75fr;align-items:center;gap:72px;padding-top:70px;padding-bottom:70px}
 .eyebrow{font-size:12px;font-weight:800;letter-spacing:.19em;color:#e1c27d;margin:0 0 18px}
 .eyebrow.dark{color:#9a6f1f}
@@ -51,7 +63,15 @@ button,input,textarea,select{font:inherit}
 .hero-lead{font-size:19px;color:#d4d4ce;max-width:680px;margin:0 0 30px}
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap}
 .trust-row{display:flex;gap:24px;flex-wrap:wrap;margin-top:28px;color:#bdbdb6;font-size:13px}
-.hero-card{background:#f4f2ed;color:var(--ink);padding:30px;border-radius:22px;border:1px solid rgba(255,255,255,.15);box-shadow:0 25px 70px rgba(0,0,0,.22)}
+.hero-card{
+  background:rgba(244,242,237,.94);
+  backdrop-filter:blur(12px);
+  color:var(--ink);
+  padding:30px;
+  border-radius:22px;
+  border:1px solid rgba(255,255,255,.42);
+  box-shadow:0 25px 70px rgba(0,0,0,.28)
+}
 .card-kicker{font-size:11px;font-weight:800;letter-spacing:.18em;color:#9a6f1f;margin:0 0 10px}
 .hero-card h2{font:800 31px/1.08 Manrope,sans-serif;letter-spacing:-.04em;margin:0 0 12px}
 .hero-card p{color:var(--muted)}
@@ -83,24 +103,46 @@ button,input,textarea,select{font:inherit}
 .gallery-grid{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}
 .project{background:#24251f;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
 .project-large{grid-row:span 2}
-.project-art{min-height:250px;background-color:#31332c}
+.project-art{
+  min-height:250px;
+  background-color:#31332c;
+  background-size:cover;
+  background-position:center;
+  transition:transform .45s ease,filter .45s ease
+}
+.project:hover .project-art{transform:scale(1.025);filter:saturate(1.04) brightness(1.03)}
 .project-large .project-art{min-height:520px}
-.art-1{background:
-  linear-gradient(145deg,transparent 35%,rgba(214,169,74,.22)),
-  repeating-linear-gradient(35deg,#464842 0 22px,#3e403a 22px 44px)}
-.art-2{background:
-  radial-gradient(circle at 70% 25%,rgba(214,169,74,.35),transparent 20%),
-  linear-gradient(160deg,#596257,#31352e)}
-.art-3{background:
-  repeating-linear-gradient(0deg,#555247 0 29px,#444238 30px 32px),
-  linear-gradient(#333,#333)}
+.art-1{
+  background-image:
+    linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.12)),
+    url("images/patio.jpg")
+}
+.art-2{
+  background-image:
+    linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.12)),
+    url("images/walkway.jpg")
+}
+.art-3{
+  background-image:
+    linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.14)),
+    url("images/masonrybackyard.jpg")
+}
 .project>div:last-child{padding:22px}
 .project span{font-size:10px;letter-spacing:.16em;color:#d9b867;font-weight:800}
 .project h3{font:700 22px Manrope,sans-serif;margin:6px 0 2px}
 .project p{margin:0;color:#a9aaa2;font-size:13px}
 .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:85px;align-items:center}
-.about-art{height:520px;background:#e8e3d7;border-radius:24px;position:relative;overflow:hidden}
-.stone-stack{position:absolute;border-radius:14px;background:linear-gradient(135deg,#c3bba9,#8f887a);box-shadow:0 20px 40px rgba(0,0,0,.12)}
+.about-art{
+  height:520px;
+  background:
+    linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.18)),
+    url("images/masonrybackyard.jpg") center/cover no-repeat;
+  border-radius:24px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:0 28px 60px rgba(27,25,19,.14)
+}
+.stone-stack{display:none}
 .stone-a{width:62%;height:29%;left:8%;top:12%;transform:rotate(-4deg)}
 .stone-b{width:52%;height:27%;right:7%;top:38%;transform:rotate(4deg);background:linear-gradient(135deg,#9f9789,#6d695f)}
 .stone-c{width:70%;height:24%;left:12%;bottom:8%;transform:rotate(-1deg);background:linear-gradient(135deg,#d1c5aa,#9e9277)}
@@ -169,4 +211,20 @@ footer{background:#10110e;color:#aaa99f;padding:36px 0}
   .field-row,.area-list{grid-template-columns:1fr}
   .stats-grid{grid-template-columns:1fr 1fr}
   .trust-row{gap:12px}
+}
+
+@media (max-width:600px){
+  .hero{
+    background-position:62% center;
+  }
+  .hero:before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(90deg,rgba(12,13,10,.93),rgba(12,13,10,.64));
+    z-index:0;
+  }
+  .hero-grid{position:relative;z-index:2}
+  .project-art{min-height:280px}
+  .about-art{height:380px}
 }
