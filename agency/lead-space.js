@@ -14,6 +14,7 @@ const branches=[
 let rows=[],nodes=[],centers=new Map(),hits=[],selected=null,selectedKey=null,pageIndex=0,total=0,serial=0,loading=false,loaded=false,needsReload=false;
 let yaw=.55,pitch=.3,distance=25,target=[0,0,0],goalTarget=[0,0,0],goalDistance=25,frame=0,drag=null,points=new Map(),pinch=null,showLabels=true,autoOrbit=false;
 const PAGE_SIZE=24;
+let planeClients=[],planeSources=[],activeClient=null,activeSource=null,registrySerial=0,registryLoading=false;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const fmtDate=v=>v?new Date(v).toLocaleString():'Not recorded';
 const fullName=r=>[r.first_name,r.last_name].filter(Boolean).join(' ')||'Unnamed lead';
@@ -22,7 +23,15 @@ const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const element=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const isActive=()=>!page.hidden&&!$('app').hidden&&typeof session!=='undefined'&&session?.user?.id===owner;
 function info(s){$('spaceNotice').textContent=s;}
+function clearPlane(){
+ serial++;loading=false;loaded=false;needsReload=false;rows=[];nodes=[];centers.clear();hits=[];selected=null;selectedKey=null;total=0;pageIndex=0;points.clear();drag=null;pinch=null;autoOrbit=false;$('spaceOrbit').setAttribute('aria-pressed','false');$('spaceList').replaceChildren();$('spaceDetails').replaceChildren();$('spaceCount').textContent='0 leads';$('spacePage').textContent='—';$('spacePrev').disabled=true;$('spaceNext').disabled=true;$('spaceUpdated').textContent='Waiting for dataset';$('spaceQuery').value='';$('spaceStatus').value='';fit(true);renderDetails();if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+function setLink(id,raw){const a=$(id);let safe=null;try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password)safe=u.href;}catch{}if(safe){a.href=safe;a.removeAttribute('aria-disabled');}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true');}}
+function planeMeta(){const connected=!!activeSource;$('spacePlaneName').textContent=activeClient?.name||'NO PLANE SELECTED';$('spaceConnection').textContent=connected?'Connected dataset':'Lead dataset not connected';$('spaceConnection').dataset.connected=String(connected);$('spaceSource').textContent=connected?'Source: public.'+activeSource.table_name:'No lead table has been linked to this business.';setLink('spaceWebsite',activeClient?.website);setLink('spaceAdmin',activeSource?.admin_url);$('spaceMonitor').disabled=!activeClient;$('spaceRefresh').disabled=!connected;}
+function switchPlane(id){clearPlane();activeClient=planeClients.find(c=>c.id===id)||null;activeSource=activeClient?planeSources.find(s=>s.client_id===activeClient.id)||null:null;planeMeta();if(activeSource&&isActive())loadLeads({reset:true});else{loaded=true;info(activeClient?'This business has its own empty plane. Link its lead dataset before viewing contacts.':'Register a business in Clients to create a plane.');} }
+async function loadRegistry(){if(!isActive()||registryLoading)return;registryLoading=true;const token=++registrySerial;try{const [c,s]=await Promise.all([db.from('agency_clients').select('id,name,website').order('name'),db.from('agency_lead_sources').select('client_id,table_name,admin_url')]);if(token!==registrySerial||!isActive())return;if(c.error||s.error)throw c.error||s.error;planeClients=c.data||[];planeSources=(s.data||[]).filter(x=>/^[a-z][a-z0-9_]{0,62}$/.test(x.table_name));const previous=activeClient?.id;const next=planeClients.find(x=>x.id===previous)||planeClients.find(x=>planeSources.some(y=>y.client_id===x.id))||planeClients[0];const dropdown=$('spaceClient');dropdown.replaceChildren();if(!next){const o=element('option','No registered businesses');o.value='';dropdown.append(o);}else for(const client of planeClients){const o=element('option',client.name+(planeSources.some(s=>s.client_id===client.id)?'':' · not connected'));o.value=client.id;dropdown.append(o);}dropdown.value=next?.id||'';const nextSource=planeSources.find(s=>s.client_id===next?.id);if(previous!==next?.id||activeSource?.table_name!==nextSource?.table_name||!loaded){switchPlane(next?.id);}else{activeClient=next;activeSource=nextSource||null;planeMeta();if(activeSource)loadLeads();}}catch(e){if(token===registrySerial){clearPlane();activeClient=null;activeSource=null;planeMeta();info('Unable to load client planes: '+(e.message||'Connection error'));}}finally{if(token===registrySerial)registryLoading=false;}}
 function wipe(){
+ registrySerial++;registryLoading=false;planeClients=[];planeSources=[];activeClient=null;activeSource=null;$('spaceClient').replaceChildren();planeMeta();
  serial++;loading=false;loaded=false;needsReload=false;rows=[];nodes=[];centers.clear();hits=[];selected=null;selectedKey=null;total=0;pageIndex=0;points.clear();drag=null;pinch=null;autoOrbit=false;if(frame)cancelAnimationFrame(frame);frame=0;
  $('spaceList').replaceChildren();$('spaceDetails').replaceChildren();$('spaceCount').textContent='—';$('spacePage').textContent='—';$('spaceQuery').value='';$('spaceStatus').value='';$('spaceOrbit').setAttribute('aria-pressed','false');info('Sign in to view leads.');if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height);
 }
@@ -38,7 +47,7 @@ function makeGraph(){
  });
  if(selected&&!centers.has(selected)){selected=null;selectedKey=null;}
  renderList(shown);renderDetails();$('spaceCount').textContent=shown.length+' visible / '+total+' total';
- if(!shown.length)info(rows.length?'No leads match this page’s filters.':'No leads in the database.');
+ if(!shown.length)info(rows.length?'No leads match this page’s filters.':'No leads in this business’s dataset.');
  else info('Drag to orbit · Scroll or pinch to zoom · Select a node to inspect');
  return shown;
 }
@@ -91,20 +100,20 @@ function paint(){
   if(showLabels&&(n.root||chosen||nodes.length<=14)){const text=n.root?short(n.label,24):n.label;ctx.font=(n.root?'600 ':'')+(n.root?12:10)+'px system-ui';ctx.textAlign='center';const tw=ctx.measureText(text).width;const yy=p.y+rad+13;ctx.fillStyle='rgba(6,12,23,.85)';ctx.fillRect(p.x-tw/2-4,yy-10,tw+8,15);ctx.fillStyle=n.root?'#e8f3ff':n.color;ctx.fillText(text,p.x,yy);}
   hits.push({n,x:p.x,y:p.y,r:Math.max(9,rad+4)});
  }
- if(!nodes.length){ctx.fillStyle='#9caec6';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(loading?'Loading live leads…':'No leads to visualize',w/2,h/2);}
+ if(!nodes.length){ctx.fillStyle='#9caec6';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(loading?'Loading this business’s leads…':activeSource?'No leads to visualize':'No dataset connected to this plane',w/2,h/2);}
 }
 function animate(){frame=0;if(!isActive())return;if(autoOrbit&&!drag)yaw+=.004;target=target.map((v,i)=>v+(goalTarget[i]-v)*.16);distance+=(goalDistance-distance)*.16;paint();frame=requestAnimationFrame(animate);}
 function start(){if(!frame&&isActive()&&ctx)frame=requestAnimationFrame(animate);}
 function pick(x,y){const rect=canvas.getBoundingClientRect();x-=rect.left;y-=rect.top;for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(Math.hypot(x-h.x,y-h.y)<=h.r){select(h.n.r.id,h.n.key,false);return;}}}
 async function loadLeads({reset=false}={}){
- if(!isActive())return;if(loading){needsReload=true;return;}loading=true;needsReload=false;const token=++serial;info('Loading your live leads…');
+ if(!isActive()||!activeSource)return;if(loading){needsReload=true;return;}loading=true;needsReload=false;const token=++serial,source=activeSource.table_name,clientId=activeClient.id;info('Loading '+activeClient.name+' leads…');
  try{
   const from=pageIndex*PAGE_SIZE;
-  const {data,error,count}=await db.from('leads').select('id,first_name,last_name,email,phone,project_type,message,status,source,created_at,contacted_at,reminder_sent_at',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,from+PAGE_SIZE-1);
-  if(token!==serial||!isActive())return;if(error)throw error;total=count??(from+(data||[]).length);
+  const {data,error,count}=await db.from(source).select('id,first_name,last_name,email,phone,project_type,message,status,source,created_at,contacted_at,reminder_sent_at',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,from+PAGE_SIZE-1);
+  if(token!==serial||!isActive()||activeClient?.id!==clientId||activeSource?.table_name!==source)return;if(error)throw error;total=count??(from+(data||[]).length);
   if(pageIndex>0&&from>=total){pageIndex=Math.max(0,Math.ceil(total/PAGE_SIZE)-1);needsReload=true;return;}
   const firstLoad=!loaded;rows=data||[];loaded=true;makeGraph();if(reset||firstLoad)fit(true);$('spacePage').textContent=(pageIndex+1)+' / '+Math.max(1,Math.ceil(total/PAGE_SIZE));$('spacePrev').disabled=pageIndex===0;$('spaceNext').disabled=(pageIndex+1)*PAGE_SIZE>=total;$('spaceUpdated').textContent='Updated '+new Date().toLocaleTimeString();
- }catch(e){if(token===serial){info('Could not load leads: '+(e.message||'Connection error'));$('spaceUpdated').textContent='Refresh failed';}}
+ }catch(e){if(token===serial){rows=[];nodes=[];centers.clear();hits=[];selected=null;selectedKey=null;renderList([]);renderDetails();$('spaceCount').textContent='—';info('Could not load leads: '+(e.message||'Connection error'));$('spaceUpdated').textContent='Refresh failed';}}
  finally{if(token===serial){loading=false;if(needsReload&&isActive()){needsReload=false;loadLeads({reset:true});}}}
 }
 if(ctx){
@@ -119,13 +128,15 @@ $('spaceZoomIn').onclick=()=>zoom(.75);$('spaceZoomOut').onclick=()=>zoom(1.33);
 $('spaceOrbit').onclick=()=>{autoOrbit=!autoOrbit;$('spaceOrbit').setAttribute('aria-pressed',String(autoOrbit));};
 $('spaceLabels').onchange=e=>showLabels=e.target.checked;
 $('spaceQuery').oninput=()=>{makeGraph();fit();};$('spaceStatus').onchange=()=>{makeGraph();fit();};
-$('spaceRefresh').onclick=()=>loadLeads();
+$('spaceClient').onchange=e=>switchPlane(e.target.value);
+$('spaceMonitor').onclick=()=>{if(!activeClient)return;document.dispatchEvent(new CustomEvent('agency:focus-client-monitors',{detail:{clientId:activeClient.id}}));document.querySelector('[data-tab="manage"]')?.click();};
+$('spaceRefresh').onclick=()=>loadRegistry();
 $('spacePrev').onclick=()=>{if(!loading&&pageIndex>0){pageIndex--;selected=null;selectedKey=null;loadLeads({reset:true});}};
 $('spaceNext').onclick=()=>{if(!loading&&(pageIndex+1)*PAGE_SIZE<total){pageIndex++;selected=null;selectedKey=null;loadLeads({reset:true});}};
 $('spaceFullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('spaceStage').requestFullscreen)await $('spaceStage').requestFullscreen();else info('Fullscreen is not supported in this browser.');}catch{info('Fullscreen is unavailable.');}};
-const observer=new MutationObserver(()=>{if($('app').hidden){wipe();return;}if(isActive()){start();if(!loaded&&!loading)loadLeads({reset:true});}else{if(frame)cancelAnimationFrame(frame);frame=0;}});
+const observer=new MutationObserver(()=>{if($('app').hidden){wipe();return;}if(isActive()){start();loadRegistry();}else{if(frame)cancelAnimationFrame(frame);frame=0;registrySerial++;registryLoading=false;serial++;loading=false;needsReload=false;}});
 observer.observe(page,{attributes:true,attributeFilter:['hidden']});observer.observe($('app'),{attributes:true,attributeFilter:['hidden']});
 if(typeof db!=='undefined'&&db)db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')wipe();});
-setInterval(()=>{if(isActive()&&!document.hidden&&!loading&&!drag)loadLeads();},30000);
-if(isActive()){start();loadLeads({reset:true});}
+setInterval(()=>{if(isActive()&&!document.hidden&&!loading&&!drag)loadRegistry();},30000);
+if(isActive()){start();loadRegistry();}
 })();
