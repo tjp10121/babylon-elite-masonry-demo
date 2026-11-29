@@ -34,7 +34,7 @@ function makeGraph(){
   const x=(i%cols-(cols-1)/2)*7.7,z=(Math.floor(i/cols)-(lines-1)/2)*7.7,y=(i%3-1)*.7;
   const pos=[x,y,z];centers.set(r.id,pos);
   nodes.push({r,key:'lead',label:fullName(r),color:colors[r.status]||'#a4bbd8',pos,radius:.60,root:true});
-  for(const b of branches){nodes.push({r,key:b.key,label:b.name,color:b.color,pos:pos.map((v,j)=>v+b.offset[j]),radius:.30,root:false});}
+  for(const b of branches){nodes.push({r,key:b.key,label:b.key==='project_type'?short(value(r,b.key),25):b.key==='status'?value(r,b.key):b.name,color:b.color,pos:pos.map((v,j)=>v+b.offset[j]),radius:.30,root:false});}
  });
  if(selected&&!centers.has(selected)){selected=null;selectedKey=null;}
  renderList(shown);renderDetails();$('spaceCount').textContent=shown.length+' visible / '+total+' total';
@@ -103,7 +103,7 @@ async function loadLeads({reset=false}={}){
   const {data,error,count}=await db.from('leads').select('id,first_name,last_name,email,phone,project_type,message,status,source,created_at,contacted_at,reminder_sent_at',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,from+PAGE_SIZE-1);
   if(token!==serial||!isActive())return;if(error)throw error;total=count??(from+(data||[]).length);
   if(pageIndex>0&&from>=total){pageIndex=Math.max(0,Math.ceil(total/PAGE_SIZE)-1);needsReload=true;return;}
-  rows=data||[];loaded=true;makeGraph();if(reset||!selected)fit(reset);$('spacePage').textContent=(pageIndex+1)+' / '+Math.max(1,Math.ceil(total/PAGE_SIZE));$('spacePrev').disabled=pageIndex===0;$('spaceNext').disabled=(pageIndex+1)*PAGE_SIZE>=total;$('spaceUpdated').textContent='Updated '+new Date().toLocaleTimeString();
+  const firstLoad=!loaded;rows=data||[];loaded=true;makeGraph();if(reset||firstLoad)fit(true);$('spacePage').textContent=(pageIndex+1)+' / '+Math.max(1,Math.ceil(total/PAGE_SIZE));$('spacePrev').disabled=pageIndex===0;$('spaceNext').disabled=(pageIndex+1)*PAGE_SIZE>=total;$('spaceUpdated').textContent='Updated '+new Date().toLocaleTimeString();
  }catch(e){if(token===serial){info('Could not load leads: '+(e.message||'Connection error'));$('spaceUpdated').textContent='Refresh failed';}}
  finally{if(token===serial){loading=false;if(needsReload&&isActive()){needsReload=false;loadLeads({reset:true});}}}
 }
