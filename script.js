@@ -18,10 +18,54 @@ if (menuButton && nav) {
 const form = document.querySelector("#quote-form");
 const message = document.querySelector("#form-message");
 
+const SUPABASE_URL = "https://yaordblxfncthpypcofz.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0tuI57JZm7fo7lDnn3rApg_Am3CkO7q";
+
 if (form && message) {
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    message.textContent = "Demo only — connect Netlify Forms, Formspree, or the client's email workflow before launching a real site.";
+
+    const submitButton = form.querySelector('button[type="submit"]');
+    const formData = new FormData(form);
+
+    const payload = {
+      first_name: String(formData.get("firstName") || "").trim(),
+      last_name: String(formData.get("lastName") || "").trim(),
+      email: String(formData.get("email") || "").trim(),
+      phone: String(formData.get("phone") || "").trim() || null,
+      project_type: String(formData.get("project") || "").trim(),
+      message: String(formData.get("message") || "").trim() || null,
+      source: "website"
+    };
+
+    message.textContent = "Sending your request...";
+    if (submitButton) submitButton.disabled = true;
+
+    try {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/leads`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Unable to submit estimate request.");
+      }
+
+      form.reset();
+      message.textContent = "Thanks — your estimate request was received.";
+    } catch (error) {
+      console.error("Lead submission failed:", error);
+      message.textContent = "Something went wrong. Please try again or call us directly.";
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
   });
 }
 
