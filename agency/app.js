@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const owner='77608592-af6a-4676-bdf4-b7450b0325c5';
+let focusedMonitorClient=null;
 let db,session=null,clients=[],monitors=[],checks=[],summaries=[],alerts=[],editingId=null,generation=0,busy=false;
 function notice(s){$('notice').textContent=s;}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
@@ -31,7 +32,7 @@ function render(){
 function renderLogs(){const list=$('logList');list.replaceChildren();for(const c of checks.filter(x=>!$('errorsOnly').checked||x.state!=='up').slice(0,150)){const m=monitors.find(m=>m.id===c.monitor_id);const row=el('div','log');row.append(el('span','muted',date(c.checked_at)),el('strong',c.state,String(c.http_status??'—')),el('span','',(m?name(m)+' · '+m.label:'Monitor')+' — '+c.detail));list.append(row);}if(!list.children.length)list.append(el('p','muted','No matching checks.'));}
 async function load(){if(!session||busy)return;busy=true;const g=++generation;try{const results=await Promise.all([db.from('agency_clients').select('*').order('name'),db.from('agency_monitors').select('*').order('label'),db.from('agency_checks').select('*').order('checked_at',{ascending:false}).limit(1000),db.rpc('agency_monitor_summary'),db.from('agency_alerts').select('*').order('created_at',{ascending:false}).limit(200)]);if(g!==generation||!session)return;for(const r of results)if(r.error)throw r.error;[clients,monitors,checks,summaries,alerts]=results.map(r=>r.data||[]);render();$('updated').textContent='Last refreshed '+new Date().toLocaleTimeString()+' · latest 1,000 checks';}catch(e){if(g===generation){notice('Could not refresh: '+(e.message||'Connection failed'));$('updated').textContent='Refresh failed — displayed readings may be stale';}}finally{busy=false;}}
 async function request(ms){const ids=ms.filter(m=>m.enabled&&!m.archived_at).map(m=>m.id);if(!ids.length){notice('No enabled monitors.');return;}const {data,error}=await db.from('agency_monitors').update({requested_at:new Date().toISOString()}).in('id',ids).select('id');notice(error?'Request failed: '+error.message:data?.length?'Check requested. Refresh after one or two minutes.':'No monitors updated.');}
-async function show(s){generation++;session=null;clients=[];monitors=[];checks=[];summaries=[];alerts=[];editingId=null;$('app').hidden=true;$('logout').hidden=true;$('login').hidden=false;for(const id of ['monitors','triage','logList','clientList','manageList','alertsList'])$(id).replaceChildren();if(!s)return;if(s.user.id!==owner){await db.auth.signOut();notice('This account is not authorized.');return;}session=s;$('login').hidden=true;$('logout').hidden=false;$('app').hidden=false;notice('');await load();}
+async function show(s){generation++;focusedMonitorClient=null;session=null;clients=[];monitors=[];checks=[];summaries=[];alerts=[];editingId=null;$('app').hidden=true;$('logout').hidden=true;$('login').hidden=false;for(const id of ['monitors','triage','logList','clientList','manageList','alertsList'])$(id).replaceChildren();if(!s)return;if(s.user.id!==owner){await db.auth.signOut();notice('This account is not authorized.');return;}session=s;$('login').hidden=true;$('logout').hidden=false;$('app').hidden=false;notice('');await load();}
 function stats(m){
  const c=summaries.find(x=>x.monitor_id===m.id), box=el('div','stats');
  const total=Number(c?.total_24h||0),healthy=Number(c?.healthy_24h||0);
@@ -67,7 +68,7 @@ async function updateMonitor(m,values,message){
 function renderManagement(){
  const select=$('monitorClient'),selected=select.value;
  select.replaceChildren();for(const c of clients){const o=el('option','',c.name);o.value=c.id;select.append(o);}if(clients.some(c=>c.id===selected))select.value=selected;else if(editingId){const m=monitors.find(x=>x.id===editingId);if(m)select.value=m.client_id;}
- $('manageList').replaceChildren();for(const m of monitors.filter(x=>!x.archived_at)){
+ $('manageList').replaceChildren();if(focusedMonitorClient){const bar=el('div','row');const c=clients.find(x=>x.id===focusedMonitorClient);bar.append(el('strong','',c?'Showing monitors for '+c.name:'Selected business'));const reset=el('button','','Show all businesses');reset.onclick=()=>{focusedMonitorClient=null;renderManagement();};bar.append(reset);$('manageList').append(bar);}const scopedMonitors=monitors.filter(x=>!x.archived_at&&(!focusedMonitorClient||x.client_id===focusedMonitorClient));for(const m of scopedMonitors){
   const a=el('article','item'),head=el('div','row');head.append(el('h3','',name(m)+' · '+m.label),el('span','tag '+state(m),label(state(m))));a.append(head,el('p','muted',m.url+' · every '+m.interval_minutes+' min · alerts '+(m.alerts_enabled?'on':'off')),stats(m));
   const actions=el('div','actions');
   const edit=el('button','','Edit');edit.onclick=()=>editMonitor(m);
@@ -75,7 +76,7 @@ function renderManagement(){
   const run=el('button','','Check now');run.disabled=!m.enabled;run.onclick=()=>request([m]);
   const archive=el('button','danger','Remove');archive.onclick=()=>{if(window.confirm('Remove this monitor? Existing history will be retained, but future checks will stop.'))updateMonitor(m,{enabled:false,archived_at:new Date().toISOString()},'Monitor removed. History retained.');};
   actions.append(edit,pause,run,archive);a.append(actions);$('manageList').append(a);
- }if(!$('manageList').children.length)$('manageList').append(el('p','muted','No active or paused monitors.'));
+ }if(!scopedMonitors.length)$('manageList').append(el('p','muted','No active or paused monitors for this view.'));
 }
 function renderAlerts(){
  const list=$('alertsList');list.replaceChildren();$('alertCount').textContent=alerts.filter(a=>!a.acknowledged).length||'';
@@ -83,6 +84,7 @@ function renderAlerts(){
  if(!a.acknowledged){const b=el('button','','Acknowledge');b.onclick=async()=>{b.disabled=true;const {error}=await db.from('agency_alerts').update({acknowledged:true}).eq('id',a.id);if(error){notice(error.message);b.disabled=false;}else await load();};item.append(b);}else item.append(el('small','muted','Acknowledged'));list.append(item);}
  if(!list.children.length)list.append(el('p','muted','No issue or recovery alerts recorded yet.'));
 }
+document.addEventListener('agency:focus-client-monitors',e=>{focusedMonitorClient=e.detail?.clientId||null;if(focusedMonitorClient){$('monitorClient').value=focusedMonitorClient;}renderManagement();});
 function init(){
  if(!window.supabase){notice('Unable to load authentication library. Reload the page.');return;}
  db=window.supabase.createClient('https://yaordblxfncthpypcofz.supabase.co','sb_publishable_0tuI57JZm7fo7lDnn3rApg_Am3CkO7q');
