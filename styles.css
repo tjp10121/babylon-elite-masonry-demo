@@ -4,8 +4,8 @@
   --paper:#f4f2ed;
   --white:#fff;
   --line:#dedbd2;
-  --accent:#d6a94a;
-  --accent-dark:#b8892f;
+  --accent:#2f6fed;
+  --accent-dark:#1f56c9;
   --dark:#171814;
   --soft:#ebe8e0;
   --radius:18px;
@@ -34,7 +34,7 @@ button,input,textarea,select{font:inherit}
 .btn-small{min-height:42px;padding:0 17px;font-size:14px}
 .btn-dark{background:var(--dark);color:white}
 .btn-accent{background:var(--accent);color:#17140d}
-.btn-accent:hover{background:#e1b95e}
+.btn-accent:hover{background:#4f86f7}
 .btn-ghost{border-color:rgba(255,255,255,.45);color:#fff;background:rgba(255,255,255,.05)}
 .btn-block{width:100%}
 .hero{
@@ -56,10 +56,10 @@ button,input,textarea,select{font:inherit}
   background-size:auto,44px 44px,44px 44px
 }
 .hero-grid{position:relative;z-index:2;min-height:660px;display:grid;grid-template-columns:1.45fr .75fr;align-items:center;gap:72px;padding-top:70px;padding-bottom:70px}
-.eyebrow{font-size:12px;font-weight:800;letter-spacing:.19em;color:#e1c27d;margin:0 0 18px}
-.eyebrow.dark{color:#9a6f1f}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.19em;color:#8fb4ff;margin:0 0 18px}
+.eyebrow.dark{color:#2757b8}
 .hero h1{font:800 clamp(52px,7vw,88px)/.96 Manrope,sans-serif;letter-spacing:-.055em;margin:0 0 26px;max-width:780px}
-.hero h1 span{color:#d6a94a}
+.hero h1 span{color:#2f6fed}
 .hero-lead{font-size:19px;color:#d4d4ce;max-width:680px;margin:0 0 30px}
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap}
 .trust-row{display:flex;gap:24px;flex-wrap:wrap;margin-top:28px;color:#bdbdb6;font-size:13px}
@@ -72,7 +72,7 @@ button,input,textarea,select{font:inherit}
   border:1px solid rgba(255,255,255,.42);
   box-shadow:0 25px 70px rgba(0,0,0,.28)
 }
-.card-kicker{font-size:11px;font-weight:800;letter-spacing:.18em;color:#9a6f1f;margin:0 0 10px}
+.card-kicker{font-size:11px;font-weight:800;letter-spacing:.18em;color:#2757b8;margin:0 0 10px}
 .hero-card h2{font:800 31px/1.08 Manrope,sans-serif;letter-spacing:-.04em;margin:0 0 12px}
 .hero-card p{color:var(--muted)}
 .hero-card small{display:block;margin-top:12px;color:#83837c}
@@ -90,14 +90,14 @@ button,input,textarea,select{font:inherit}
 .section-heading p:last-child,.about-copy>p,.area-grid>div>p,.quote-grid>div>p{color:var(--muted);font-size:17px}
 .service-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
 .service-card{grid-column:span 2;min-height:260px;padding:26px;border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;transition:.2s ease;background:#fff}
-.service-card:hover{transform:translateY(-3px);border-color:#c8b88d}
+.service-card:hover{transform:translateY(-3px);border-color:#9ab7f5}
 .service-card:nth-child(4){grid-column:2/span 2}
 .service-card:nth-child(5){grid-column:4/span 2}
-.service-num{font:700 11px Manrope,sans-serif;letter-spacing:.15em;color:#9d792f}
+.service-num{font:700 11px Manrope,sans-serif;letter-spacing:.15em;color:#2b5fc7}
 .service-card h3{font:800 24px/1.1 Manrope,sans-serif;letter-spacing:-.035em;margin:24px 0 10px}
 .service-card p{color:var(--muted);margin:0 0 22px}
 .service-card a{margin-top:auto;font-weight:700;font-size:14px}
-.featured-service{background:#f4f0e5;border-color:#e3d4aa}
+.featured-service{background:#eef4ff;border-color:#bfd0f7}
 .section-dark{background:var(--dark);color:#fff}
 .section-heading.light p{color:#bdbdb5}
 .gallery-grid{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}
@@ -128,7 +128,7 @@ button,input,textarea,select{font:inherit}
     url("images/masonrybackyard.jpg")
 }
 .project>div:last-child{padding:22px}
-.project span{font-size:10px;letter-spacing:.16em;color:#d9b867;font-weight:800}
+.project span{font-size:10px;letter-spacing:.16em;color:#78a2ff;font-weight:800}
 .project h3{font:700 22px Manrope,sans-serif;margin:6px 0 2px}
 .project p{margin:0;color:#a9aaa2;font-size:13px}
 .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:85px;align-items:center}
@@ -174,7 +174,7 @@ details p{max-width:720px;color:var(--muted)}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 label{font-size:13px;font-weight:700;display:grid;gap:7px}
 input,textarea,select{width:100%;border:1px solid #d6d1c5;border-radius:10px;padding:12px 13px;background:#fff;color:#181818;outline:none}
-input:focus,textarea:focus,select:focus{border-color:#a8833d;box-shadow:0 0 0 3px rgba(214,169,74,.18)}
+input:focus,textarea:focus,select:focus{border-color:#2f6fed;box-shadow:0 0 0 3px rgba(47,111,237,.18)}
 textarea{resize:vertical}
 .form-message{margin:0;font-size:13px;color:#68542b}
 footer{background:#10110e;color:#aaa99f;padding:36px 0}
